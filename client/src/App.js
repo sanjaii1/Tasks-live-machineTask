@@ -5,6 +5,7 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [editingTask, setEditingTask] = useState(null);
 
   useEffect(() => {
     loadTasks();
@@ -19,10 +20,31 @@ function App() {
     }
   };
 
-  const handleAdd = async () => {
+  const handleSubmit = async () => {
     if (!title.trim() || !description.trim()) return;
-    const newTask = await createTask({ title, description });
-    setTasks([...tasks, newTask]);
+
+    if (editingTask) {
+      const updatedTask = { ...editingTask, title, description };
+      const data = await updateTask(updatedTask);
+      setTasks(tasks.map(t => t._id === data._id ? data : t));
+      setEditingTask(null);
+    } else {
+      const newTask = await createTask({ title, description });
+      setTasks([...tasks, newTask]);
+    }
+
+    setTitle("");
+    setDescription("");
+  };
+
+  const handleEdit = (task) => {
+    setEditingTask(task);
+    setTitle(task.title);
+    setDescription(task.description);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingTask(null);
     setTitle("");
     setDescription("");
   };
@@ -39,39 +61,136 @@ function App() {
   };
 
   return (
-    <div style={{ padding: "20px", maxWidth: "600px", margin: "0 auto", fontFamily: "sans-serif" }}>
-      <h1>Task Manager</h1>
-      <div style={{ marginBottom: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
-        <input 
-          placeholder="Title"
-          value={title} 
-          onChange={(e) => setTitle(e.target.value)} 
-          style={{ padding: "8px" }}
-        />
-        <input 
-          placeholder="Description"
-          value={description} 
-          onChange={(e) => setDescription(e.target.value)} 
-          style={{ padding: "8px" }}
-        />
-        <button onClick={handleAdd} style={{ padding: "8px", cursor: "pointer" }}>Add Task</button>
-      </div>
-
-      <div>
-        {tasks.map((t) => (
-          <div key={t._id} style={{ borderBottom: "1px solid #ccc", padding: "10px 0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <h3 style={{ margin: "0", textDecoration: t.status === "completed" ? "line-through" : "none" }}>{t.title}</h3>
-              <p style={{ margin: "5px 0", color: "#666" }}>{t.description}</p>
-            </div>
-            <div>
-              <button onClick={() => handleToggle(t)} style={{ marginRight: "10px" }}>
-                {t.status === "completed" ? "Mark Pending" : "Mark Completed"}
+    <div style={{ padding: "40px 20px", maxWidth: "700px", margin: "0 auto", fontFamily: "'Inter', sans-serif", backgroundColor: "#f9fafb", minHeight: "100vh" }}>
+      <div style={{ backgroundColor: "#ffffff", padding: "30px", borderRadius: "16px", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)" }}>
+        <h1 style={{ textAlign: "center", color: "#111827", marginBottom: "30px", fontSize: "2.5rem", fontWeight: "800" }}>Task Manager</h1>
+        
+        <div style={{ marginBottom: "30px", display: "flex", flexDirection: "column", gap: "15px" }}>
+          <input 
+            placeholder="What needs to be done?"
+            value={title} 
+            onChange={(e) => setTitle(e.target.value)} 
+            style={{ padding: "12px 16px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "16px", outline: "none", transition: "border-color 0.2s" }}
+          />
+          <textarea 
+            placeholder="Add a detailed description..."
+            value={description} 
+            onChange={(e) => setDescription(e.target.value)} 
+            style={{ padding: "12px 16px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "16px", outline: "none", minHeight: "100px", resize: "vertical" }}
+          />
+          <div style={{ display: "flex", gap: "10px" }}>
+            <button 
+              onClick={handleSubmit} 
+              style={{ 
+                flex: 1,
+                padding: "12px", 
+                cursor: "pointer", 
+                backgroundColor: "#4f46e5", 
+                color: "white", 
+                border: "none", 
+                borderRadius: "8px", 
+                fontWeight: "600",
+                fontSize: "16px",
+                transition: "background-color 0.2s"
+              }}
+            >
+              {editingTask ? "Update Task" : "Add Task"}
+            </button>
+            {editingTask && (
+              <button 
+                onClick={handleCancelEdit} 
+                style={{ 
+                  padding: "12px 20px", 
+                  cursor: "pointer", 
+                  backgroundColor: "#ef4444", 
+                  color: "white", 
+                  border: "none", 
+                  borderRadius: "8px", 
+                  fontWeight: "600"
+                }}
+              >
+                Cancel
               </button>
-              <button onClick={() => handleDelete(t._id)} style={{ color: "red" }}>Delete</button>
-            </div>
+            )}
           </div>
-        ))}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
+          {tasks.map((t) => (
+            <div key={t._id} style={{ 
+              backgroundColor: "#ffffff",
+              border: "1px solid #e5e7eb", 
+              borderRadius: "12px",
+              padding: "20px", 
+              display: "flex", 
+              justifyContent: "space-between", 
+              alignItems: "center",
+              transition: "transform 0.2s, box-shadow 0.2s",
+              ":hover": { transform: "translateY(-2px)", boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)" }
+            }}>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ 
+                  margin: "0 0 8px 0", 
+                  textDecoration: t.status === "completed" ? "line-through" : "none",
+                  color: t.status === "completed" ? "#9ca3af" : "#111827",
+                  fontSize: "1.25rem"
+                }}>
+                  {t.title}
+                </h3>
+                <p style={{ margin: "0", color: "#6b7280", fontSize: "0.95rem", lineHeight: "1.5" }}>{t.description}</p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", marginLeft: "20px" }}>
+                <button 
+                  onClick={() => handleToggle(t)} 
+                  style={{ 
+                    padding: "8px 12px", 
+                    borderRadius: "6px", 
+                    border: "1px solid #e5e7eb",
+                    backgroundColor: t.status === "completed" ? "#f3f4f6" : "#ecfdf5",
+                    color: t.status === "completed" ? "#4b5563" : "#059669",
+                    cursor: "pointer",
+                    fontWeight: "500"
+                  }}
+                >
+                  {t.status === "completed" ? "Undo" : "Complete"}
+                </button>
+                <button 
+                  onClick={() => handleEdit(t)} 
+                  style={{ 
+                    padding: "8px 12px", 
+                    borderRadius: "6px", 
+                    border: "1px solid #e5e7eb",
+                    backgroundColor: "#eff6ff",
+                    color: "#2563eb",
+                    cursor: "pointer",
+                    fontWeight: "500"
+                  }}
+                >
+                  Edit
+                </button>
+                <button 
+                  onClick={() => handleDelete(t._id)} 
+                  style={{ 
+                    padding: "8px 12px", 
+                    borderRadius: "6px", 
+                    border: "1px solid #fee2e2",
+                    backgroundColor: "#fef2f2",
+                    color: "#dc2626",
+                    cursor: "pointer",
+                    fontWeight: "500"
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+          {tasks.length === 0 && (
+            <div style={{ textAlign: "center", padding: "40px", color: "#9ca3af" }}>
+              <p>No tasks yet. Add one above!</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
