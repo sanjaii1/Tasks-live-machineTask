@@ -5,7 +5,8 @@ const authMiddleware = (req, res, next) => {
     let token = req.headers.authorization;
 
     if (!token) {
-      return res.status(401).json({ error: "No token, authorization denied" });
+      res.status(401);
+      return next(new Error("No token, authorization denied"));
     }
 
     if (token.startsWith("Bearer ")) {
@@ -17,7 +18,8 @@ const authMiddleware = (req, res, next) => {
 
     next();
   } catch (err) {
-    res.status(401).json({ error: "Token is not valid" });
+    res.status(401);
+    next(new Error("Token is not valid"));
   }
 };
 

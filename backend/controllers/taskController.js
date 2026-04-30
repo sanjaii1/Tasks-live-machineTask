@@ -1,18 +1,19 @@
 const Task = require("../models/Task");
 
-exports.getTasks = async (req, res) => {
+exports.getTasks = async (req, res, next) => {
     try {
         const tasks = await Task.find({ user: req.user.id });
         res.json(tasks);
     } catch (error) {
-        res.status(500).json({ message: error.message })
+        next(error);
     }
 }
 
-exports.createTask = async (req, res) => {
+exports.createTask = async (req, res, next) => {
     const { title, description } = req.body;
     if (!req.body.title || req.body.title.trim() === "") {
-        return res.status(400).json({ error: "Task title required" });
+        res.status(400);
+        return next(new Error("Task title required"));
     }
     try {
         const task = new Task({
@@ -23,30 +24,36 @@ exports.createTask = async (req, res) => {
         await task.save();
         res.status(201).json(task);
     } catch (error) {
-        res.status(500).json({ message: error.message })
+        next(error);
     }
 }
 
-exports.updateTask = async (req, res) => {
+exports.updateTask = async (req, res, next) => {
     try {
         const task = await Task.findOneAndUpdate(
             { _id: req.params.id, user: req.user.id },
             req.body,
             { new: true }
         );
-        if (!task) return res.status(404).json({ message: "Task not found" });
+        if (!task) {
+            res.status(404);
+            return next(new Error("Task not found"));
+        }
         res.json(task);
     } catch (error) {
-        res.status(500).json({ message: error.message })
+        next(error);
     }
 }
 
-exports.deleteTask = async (req, res) => {
+exports.deleteTask = async (req, res, next) => {
     try {
         const task = await Task.findOneAndDelete({ _id: req.params.id, user: req.user.id });
-        if (!task) return res.status(404).json({ message: "Task not found" });
+        if (!task) {
+            res.status(404);
+            return next(new Error("Task not found"));
+        }
         res.json({ message: "Deleted" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };

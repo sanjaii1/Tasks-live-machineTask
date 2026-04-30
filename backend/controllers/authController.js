@@ -3,20 +3,25 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 
-exports.register = async (req, res) => {
+exports.register = async (req, res, next) => {
     try {
         const { name, email, password } = req.body
 
         if (!email || !password) {
-            return res.status(400).json({ message: "All fields are required" })
+            res.status(400);
+            return next(new Error("All fields are required"));
         }
 
         if (password.length < 6) {
-            return res.status(400).json({ error: "Password must be 6+ chars" });
+            res.status(400);
+            return next(new Error("Password must be 6+ chars"));
         }
 
         const userExists = await User.findOne({ email });
-        if (userExists) { return res.status(400).json({ message: "User already Exists" }) }
+        if (userExists) { 
+            res.status(400);
+            return next(new Error("User already Exists"));
+        }
 
 
         const hashedPassword = await bcrypt.hash(password, 10)
@@ -31,27 +36,30 @@ exports.register = async (req, res) => {
         res.status(201).json(userResponse)
 
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        next(error);
     }
 }
 
-exports.login = async (req, res) => {
+exports.login = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
         const user = await User.findOne({ email });
 
         if (!email || !password) {
-            return res.status(400).json({ error: "All fields required" });
+            res.status(400);
+            return next(new Error("All fields required"));
         }
         
         if (!user) {
-            return res.status(400).json({ error: "Invalid credentials" });
+            res.status(400);
+            return next(new Error("Invalid credentials"));
         }
 
         const isMatch = await user.comparePassword(password);
         if (!isMatch) {
-            return res.status(400).json({ error: "Invalid credentials" });
+            res.status(400);
+            return next(new Error("Invalid credentials"));
         }
 
         const token = jwt.sign(
@@ -62,6 +70,6 @@ exports.login = async (req, res) => {
 
         res.json({ token, user: { id: user._id, name: user.name, email: user.email } });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };
