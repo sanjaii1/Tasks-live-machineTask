@@ -11,10 +11,9 @@ exports.getTasks = async (req, res) => {
 
 exports.createTask = async (req, res) => {
     const { title, description } = req.body;
-    if (!title || !description) {
-        return res.status(400).json({ message: "Title and description are required" })
+    if (!req.body.title || req.body.title.trim() === "") {
+        return res.status(400).json({ error: "Task title required" });
     }
-
     try {
         const task = new Task({
             title,
@@ -43,11 +42,11 @@ exports.updateTask = async (req, res) => {
 }
 
 exports.deleteTask = async (req, res) => {
-  try {
-    const task = await Task.findOneAndDelete({ _id: req.params.id, user: req.user.id });
-    if (!task) return res.status(404).json({ message: "Task not found" });
-    res.json({ message: "Deleted" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
+    try {
+        const task = await Task.findOneAndDelete({ _id: req.params.id, user: req.user.id });
+        if (!task) return res.status(404).json({ message: "Task not found" });
+        res.json({ message: "Deleted" });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
